@@ -42,7 +42,7 @@
       </div>
     </section>
 
-    <!-- New Year Celebration Message (shown at 00:00:00 or preview) -->
+    <!-- New Year Celebration Message (shown at 00:00:00) -->
     <section class="celebration hidden" id="celebration">
       <p class="celebration-title">HAPPY NEW YEAR!</p>
       <p class="celebration-sub" id="celebration-sub">
@@ -70,15 +70,10 @@
         celebration: document.getElementById('celebration'),
         celebrationSub: document.getElementById('celebration-sub'),
         badge: document.getElementById('status-badge'),
-        subHeadline: document.getElementById('sub-headline'),
         tzNote: document.getElementById('tz-note'),
-        btnBarrage: document.getElementById('btn-barrage'),
-        btnPreview: document.getElementById('btn-preview'),
-        btnSound: document.getElementById('btn-sound'),
       };
 
       if (sender) {
-        els.subHeadline.textContent = `Sent by ${sender} — get ready for an amazing year! 🎉`;
         els.celebrationSub.textContent = `Cheers from ${sender}! Wishing you joy, health & big wins in 2027! 🥂✨`;
       }
 
@@ -94,44 +89,28 @@
       els.tzNote.textContent = `Target: Jan 1, 2027 • 12:00 AM (${tz})`;
 
       let isCelebrating = false;
-      let isPreviewing = false;
       let isFinalTen = false;
 
       function pad(n) {
         return String(Math.max(0, Math.floor(n))).padStart(2, '0');
       }
 
-      function enterCelebration(previewMode = false) {
+      function enterCelebration() {
         isCelebrating = true;
-        isPreviewing = previewMode;
         document.body.classList.add('celebrating');
         document.body.classList.remove('final-countdown');
         els.countdown.classList.add('hidden');
         els.celebration.classList.remove('hidden');
-        els.badge.textContent = previewMode ? '🎇 PREVIEW MODE • 2027 FINALE 🎇' : '🥳 WELCOME TO 2027! 🥳';
-        els.btnPreview.textContent = previewMode ? '⏱ Back to Timer' : '🔁 Replay Finale';
+        els.badge.textContent = '🥳 WELCOME TO 2027! 🥳';
         launchBarrage(12);
       }
 
-      function exitPreview() {
-        isPreviewing = false;
-        isCelebrating = false;
-        document.body.classList.remove('celebrating');
-        els.countdown.classList.remove('hidden');
-        els.celebration.classList.add('hidden');
-        els.badge.textContent = '✨ COUNTING DOWN TO 2027 ✨';
-        els.btnPreview.textContent = '🎉 Preview 2027';
-        updateCountdown();
-      }
-
       function updateCountdown() {
-        if (isPreviewing) return;
-
         const now = Date.now();
         const diff = TARGET_TIME - now;
 
         if (diff <= 0) {
-          if (!isCelebrating) enterCelebration(false);
+          if (!isCelebrating) enterCelebration();
           return;
         }
 
@@ -160,75 +139,7 @@
       }
 
       // ==========================================
-      // 3. SYNTHESIZED FIREWORK SOUND (WEB AUDIO)
-      // ==========================================
-      let audioCtx = null;
-      let soundEnabled = false;
-
-      function ensureAudio() {
-        if (!audioCtx) {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (AudioContext) audioCtx = new AudioContext();
-        }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-      }
-
-      function playBoomSound(intensity = 1) {
-        if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
-        const now = audioCtx.currentTime;
-
-        const osc = audioCtx.createOscillator();
-        const oscGain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(110 + Math.random() * 35, now);
-        osc.frequency.exponentialRampToValueAtTime(28, now + 0.28);
-        oscGain.gain.setValueAtTime(0.18 * intensity, now);
-        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-        osc.connect(oscGain).connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.35);
-
-        const duration = 0.45 + Math.random() * 0.25;
-        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
-        }
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(900 + Math.random() * 900, now);
-        filter.Q.setValueAtTime(0.8, now);
-
-        const noiseGain = audioCtx.createGain();
-        noiseGain.gain.setValueAtTime(0.14 * intensity, now);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        noise.connect(filter).connect(noiseGain).connect(audioCtx.destination);
-        noise.start(now);
-      }
-
-      els.btnSound.addEventListener('click', (e) => {
-        e.stopPropagation();
-        soundEnabled = !soundEnabled;
-        if (soundEnabled) {
-          ensureAudio();
-          els.btnSound.textContent = '🔊 Sound On';
-          els.btnSound.classList.add('btn-active');
-          playBoomSound(0.7);
-        } else {
-          els.btnSound.textContent = '🔇 Sound Off';
-          els.btnSound.classList.remove('btn-active');
-        }
-      });
-
-      // ==========================================
-      // 4. TWINKLING STARFIELD CANVAS
+      // 3. TWINKLING STARFIELD CANVAS
       // ==========================================
       const starsCanvas = document.getElementById('stars-canvas');
       const starsCtx = starsCanvas.getContext('2d');
@@ -279,7 +190,7 @@
       resize();
 
       // ==========================================
-      // 5. HIGH-ENERGY FIREWORKS ENGINE
+      // 4. HIGH-ENERGY FIREWORKS ENGINE
       // ==========================================
       const PALETTES = [
         [45, 52, 35],    // Gold / Champagne
@@ -403,7 +314,6 @@
         const type = Math.random();
         const scale = isCelebrating ? 1.2 : 1;
         screenFlash = Math.min(0.14, screenFlash + 0.03);
-        playBoomSound(isCelebrating ? 0.95 : 0.7);
 
         if (particles.length > MAX_PARTICLES) return;
 
@@ -504,37 +414,14 @@
         }
       }
 
-      function handlePointer(clientX, clientY) {
-        if (soundEnabled) ensureAudio();
-        launchAt(clientX, clientY);
+      // Click / tap anywhere on screen to launch extra fireworks
+      document.addEventListener('pointerdown', (e) => {
+        launchAt(e.clientX, e.clientY);
         if (Math.random() < 0.55) {
           launchAt(
-            Math.max(40, Math.min(width - 40, clientX + rand(-90, 90))),
-            Math.max(50, Math.min(height * 0.6, clientY + rand(-50, 50)))
+            Math.max(40, Math.min(width - 40, e.clientX + rand(-90, 90))),
+            Math.max(50, Math.min(height * 0.6, e.clientY + rand(-50, 50)))
           );
-        }
-      }
-
-      document.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.controls')) return;
-        handlePointer(e.clientX, e.clientY);
-      });
-
-      els.btnBarrage.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (soundEnabled) ensureAudio();
-        launchBarrage(10);
-      });
-
-      els.btnPreview.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (soundEnabled) ensureAudio();
-        if (isPreviewing) {
-          exitPreview();
-        } else if (isCelebrating) {
-          launchBarrage(14);
-        } else {
-          enterCelebration(true);
         }
       });
 
